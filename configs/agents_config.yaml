@@ -1,0 +1,139 @@
+# ============================================================
+# configs/agents_config.yaml
+# Central configuration for all agents in the multi-agent system.
+# GPU layout: Orchestrator on GPU 0, all specialists on GPU 1.
+# Each specialist runs as a separate vLLM server on a unique port.
+# ============================================================
+
+system:
+  scratch_root: /scratch/ngangada/portfolio/multi-agent-system
+  hf_cache: /scratch/ngangada/hf_cache
+  conda_env: ~/envs/gsm8k_agent
+  wandb_project: multi-agent-hotpotqa
+  wandb_entity: ngangada
+  seed: 42
+  log_level: INFO
+
+# ----------------------------------------------------------
+# Orchestrator — routes queries, synthesizes final answers
+# Runs on GPU 0, no fine-tuning, prompt-engineered routing
+# ----------------------------------------------------------
+orchestrator:
+  name: orchestrator
+  model_id: Qwen/Qwen3-8B
+  model_path: /scratch/ngangada/hf_cache/models--Qwen--Qwen3-8B
+  gpu_id: 0
+  device: cuda:0
+  vllm:
+    port: 8100
+    tensor_parallel_size: 1
+    gpu_memory_utilization: 0.85
+    max_model_len: 4096
+    max_num_seqs: 16
+    dtype: float16
+  generation:
+    temperature: 0.1
+    top_p: 0.9
+    max_new_tokens: 512
+    repetition_penalty: 1.1
+  routing:
+    max_specialists_per_query: 3
+    confidence_threshold: 0.6
+    synthesis_max_tokens: 1024
+
+# ----------------------------------------------------------
+# Math Specialist — reuse Repo 1 GRPO/SFT checkpoint
+# ----------------------------------------------------------
+math_specialist:
+  name: math_specialist
+  model_id: Qwen/Qwen3-4B
+  model_path: /scratch/ngangada/portfolio/gsm8k-react-grpo/checkpoints/sft_full
+  gpu_id: 1
+  device: cuda:1
+  vllm:
+    port: 8101
+    tensor_parallel_size: 1
+    gpu_memory_utilization: 0.28
+    max_model_len: 2048
+    max_num_seqs: 8
+    dtype: float16
+  generation:
+    temperature: 0.2
+    top_p: 0.9
+    max_new_tokens: 512
+    repetition_penalty: 1.05
+  specialty: math
+  description: "Solves arithmetic, algebra, counting, and quantitative reasoning"
+
+# ----------------------------------------------------------
+# Science Specialist — LoRA SFT on ScienceQA text subset
+# ----------------------------------------------------------
+science_specialist:
+  name: science_specialist
+  model_id: Qwen/Qwen3-4B
+  base_model_path: /scratch/ngangada/hf_cache/models--Qwen--Qwen3-4B
+  model_path: /scratch/ngangada/portfolio/multi-agent-system/checkpoints/science_specialist
+  gpu_id: 1
+  device: cuda:1
+  vllm:
+    port: 8102
+    tensor_parallel_size: 1
+    gpu_memory_utilization: 0.28
+    max_model_len: 2048
+    max_num_seqs: 8
+    dtype: float16
+  generation:
+    temperature: 0.3
+    top_p: 0.9
+    max_new_tokens: 512
+    repetition_penalty: 1.05
+  specialty: science
+  description: "Answers science questions: biology, chemistry, physics, earth science"
+
+# ----------------------------------------------------------
+# Code Specialist — base Qwen3-4B, no fine-tuning
+# ----------------------------------------------------------
+code_specialist:
+  name: code_specialist
+  model_id: Qwen/Qwen3-4B
+  model_path: /scratch/ngangada/hf_cache/models--Qwen--Qwen3-4B
+  gpu_id: 1
+  device: cuda:1
+  vllm:
+    port: 8103
+    tensor_parallel_size: 1
+    gpu_memory_utilization: 0.28
+    max_model_len: 2048
+    max_num_seqs: 8
+    dtype: float16
+  generation:
+    temperature: 0.2
+    top_p: 0.95
+    max_new_tokens: 768
+    repetition_penalty: 1.0
+  specialty: code
+  description: "Writes and executes Python to answer computational questions"
+  code_execution:
+    timeout_seconds: 10
+    allowed_imports:
+      - math
+      - statistics
+      - itertools
+      - collections
+      - re
+      - json
+      - datetime
+      - fractions
+      - decimal
+      - sympy
+      - numpy
+
+# ----------------------------------------------------------
+# Message bus settings
+# ----------------------------------------------------------
+message_bus:
+  max_queue_size: 256
+  worker_threads: 4
+  message_ttl_seconds: 60
+  retry_attempts: 2
+  retry_delay_seconds: 1.0

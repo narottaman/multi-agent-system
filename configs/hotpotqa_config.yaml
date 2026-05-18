@@ -1,0 +1,52 @@
+# ============================================================
+# configs/hotpotqa_config.yaml
+# HotpotQA dataset and evaluation configuration.
+# ============================================================
+
+dataset:
+  hf_id: hotpot_qa
+  config: fullwiki          # fullwiki = open-domain; distractor = passage-provided
+  cache_dir: /scratch/ngangada/hf_cache
+  splits:
+    train: train            # 90k examples
+    validation: validation  # 7.4k examples
+  eval_subset_size: 1000    # how many val examples to evaluate on
+  seed: 42
+
+  # Preprocessing: HotpotQA questions are classified by type
+  # We map question type → specialist routing hint
+  question_type_map:
+    comparison: [science, math]       # "Which is bigger/older/faster?"
+    bridge: [science, code]           # multi-hop factual chains
+    default: [science]                # fallback
+
+  # Fields used from HotpotQA
+  question_field: question
+  answer_field: answer
+  supporting_facts_field: supporting_facts
+  context_field: context             # list of [title, sentences] pairs
+  type_field: type                   # "comparison" or "bridge"
+  level_field: level                 # "easy", "medium", "hard"
+
+evaluation:
+  metrics:
+    - exact_match
+    - f1
+    - routing_accuracy
+    - specialist_contribution
+  output_dir: /scratch/ngangada/portfolio/multi-agent-system/results/eval
+  routing_output_dir: /scratch/ngangada/portfolio/multi-agent-system/results/routing
+  save_predictions: true
+  save_routing_traces: true          # full routing log per example
+  batch_size: 8
+  num_workers: 2
+
+baseline:
+  # Single-agent baseline uses the orchestrator model alone (no specialists)
+  model_id: Qwen/Qwen3-8B
+  model_path: /scratch/ngangada/hf_cache/models--Qwen--Qwen3-8B
+  vllm_port: 8200
+  gpu_id: 0
+  generation:
+    temperature: 0.1
+    max_new_tokens: 512

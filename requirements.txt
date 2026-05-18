@@ -1,0 +1,64 @@
+# ============================================================
+# requirements.txt
+# Matches the gsm8k_agent conda env + multi-agent additions.
+# Install inside ~/envs/gsm8k_agent with:
+#   pip install -r requirements.txt
+# ============================================================
+
+# ---- Core ML ----
+torch>=2.2.0
+transformers==4.51.3
+accelerate>=0.27.0
+peft>=0.10.0
+bitsandbytes>=0.43.0
+datasets>=2.18.0
+tokenizers>=0.19.0
+sentencepiece
+
+# ---- vLLM (serving each specialist as API) ----
+vllm>=0.4.0
+
+# ---- Flash Attention (for Qwen3 efficiency) ----
+# flash-attn>=2.5.0   # uncomment if wheel is pre-built for your CUDA
+
+# ---- Training utilities ----
+trl>=0.8.0            # SFTTrainer wraps HuggingFace Trainer
+evaluate>=0.4.0
+rouge_score
+
+# ---- Logging & tracking ----
+wandb>=0.17.0
+rich>=13.0.0          # pretty console output
+
+# ---- API / HTTP (inter-agent vLLM calls) ----
+requests>=2.31.0
+aiohttp>=3.9.0
+httpx>=0.27.0
+
+# ---- Config management ----
+pyyaml>=6.0
+python-dotenv>=1.0.0
+omegaconf>=2.3.0
+
+# ---- Data science utilities ----
+numpy>=1.26.0
+pandas>=2.2.0
+scipy>=1.12.0
+sympy>=1.12           # used by code agent for symbolic math
+
+# ---- Code execution sandbox ----
+# (stdlib only: subprocess, multiprocessing — no extra packages needed)
+
+# ---- Testing ----
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+pytest-cov>=5.0.0
+unittest-mock
+
+# ---- Notebooks ----
+jupyter>=1.0.0
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# ---- Type checking (dev) ----
+mypy>=1.9.0
